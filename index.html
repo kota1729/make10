@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Make 10 - テンパズル (4桁・5桁・6桁対応)</title>
+  <style>
+    :root {
+      --bg-color: #f4f3ef;
+      --card-bg: #ffffff;
+      --text-main: #2b2b2b;
+      --text-sub: #666666;
+      --accent: #2c5e8a;
+      --accent-hover: #1e4263;
+      --accent-light: #e6eff7;
+      --border: #d4d2c8;
+      --ok: #2e7d32;
+      --ok-light: #edf7ed;
+      --ng: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: var(--bg-color);
+      background-image: 
+        linear-gradient(to right, rgba(0,0,0,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 24px 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====================
+       1. タイトル画面
+       ==================== */
+    .title-screen {
+      text-align: center;
+      padding: 14px 4px 10px;
+    }
+
+    .title-logo {
+      font-size: 2.3rem;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      margin-bottom: 6px;
+      font-family: "Courier New", Consolas, monospace;
+    }
+
+    .title-sub {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+      margin-bottom: 22px;
+    }
+
+    .mode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mode-card-btn {
+      width: 100%;
+      padding: 14px 16px;
+      background: #fafafa;
+      border: 2px solid var(--text-main);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      transition: background-color 0.1s, border-color 0.1s;
+    }
+
+    .mode-card-btn:hover {
+      background: var(--accent-light);
+      border-color: var(--accent);
+    }
+
+    .mode-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .mode-desc {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .mode-progress {
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: var(--accent);
+      white-space: nowrap;
+      margin-left: 12px;
+    }
+
+    /* ====================
+       共通ヘッダー
+       ==================== */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--text-main);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn {
+      background: transparent;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .back-btn:hover {
+      background: #f2f2f2;
+      color: var(--text-main);
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      letter-spacing: 0.03em;
+    }
+
+    .header-right {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+
+    .header-right span {
+      font-weight: bold;
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+
+    /* ====================
+       2. ステージ選択画面
+       ==================== */
+    .stage-page-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .page-btn {
+      background: #f4f4f4;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      background: #e8e8e8;
+    }
+
+    .page-btn:disabled {
+      color: #bbb;
+      border-color: #e0e0e0;
+      cursor: default;
+    }
+
+    .page-select {
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .stage-btn {
+      aspect-ratio: 1 / 1;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      background: #fafafa;
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.08s;
+    }
+
+    .stage-btn:hover {
+      background: #eef3f7;
+      border-color: var(--accent);
+    }
+
+    .stage-btn.cleared {
+      background: var(--ok-light);
+      border-color: #81c784;
+      color: var(--ok);
+    }
+
+    .stage-btn.cleared::after {
+      content: "✓";
+      font-size: 0.62rem;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .stage-footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .jump-unsolved-btn {
+      background: transparent;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .jump-unsolved-btn:hover {
+      background: #f2f2f2;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .legend-dot.done {
+      background: var(--ok-light);
+      border: 1px solid #81c784;
+    }
+
+    .legend-dot.todo {
+      background: #fafafa;
+      border: 1px solid #bbb;
+    }
+
+    /* ====================
+       3. ゲームプレイ画面
+       ==================== */
+    .cards-area {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cards-area.cols-5 {
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+
+    .cards-area.cols-6 {
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .card-slot {
+      aspect-ratio: 1 / 1;
+    }
+
+    .num-card {
+      width: 100%;
+      height: 100%;
+      font-size: 1.75rem;
+      font-weight: bold;
+      font-family: "Courier New", Consolas, monospace;
+      background: #fafafa;
+      border: 2px solid var(--text-main);
+      border-radius: 6px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.1s, background-color 0.1s, border-color 0.1s;
+      padding: 2px;
+      word-break: break-all;
+      line-height: 1.1;
+    }
+
+    .cols-5 .num-card {
+      font-size: 1.5rem;
+    }
+
+    .cols-6 .num-card {
+      font-size: 1.3rem;
+    }
+
+    .num-card.fraction {
+      font-size: 1.15rem;
+    }
+
+    .cols-5 .num-card.fraction {
+      font-size: 0.98rem;
+    }
+
+    .cols-6 .num-card.fraction {
+      font-size: 0.85rem;
+    }
+
+    .num-card:hover:not(:disabled) {
+      background: #f0f4f8;
+    }
+
+    .num-card.selected {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 4px 8px rgba(44, 94, 138, 0.2);
+    }
+
+    .num-card.used {
+      background: #e2e2e2;
+      border: 2px dashed #bdbdbd;
+      color: transparent;
+      cursor: default;
+      transform: none;
+      box-shadow: none;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .num-card.pop {
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes failShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .cards-area.shake {
+      animation: failShake 0.38s ease-in-out;
+    }
+
+    .num-card.fail-highlight {
+      background: #fdeded;
+      border-color: var(--ng);
+      color: var(--ng);
+    }
+
+    .num-card.clear-highlight {
+      background: var(--ok-light);
+      border-color: var(--ok);
+      color: var(--ok);
+      animation: popIn 0.28s ease-out;
+    }
+
+    @keyframes stageSlideOut {
+      0% { opacity: 1; transform: translateX(0); }
+      100% { opacity: 0; transform: translateX(-28px); }
+    }
+
+    @keyframes stageSlideIn {
+      0% { opacity: 0; transform: translateX(28px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .cards-area.slide-out {
+      animation: stageSlideOut 0.22s ease-in forwards;
+    }
+
+    .cards-area.slide-in {
+      animation: stageSlideIn 0.25s ease-out forwards;
+    }
+
+    .ops-area {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .op-btn {
+      padding: 13px 0;
+      font-size: 1.4rem;
+      font-weight: bold;
+      background: #f2f2f2;
+      border: 1px solid #c4c4c4;
+      border-radius: 6px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background-color 0.1s, border-color 0.1s;
+    }
+
+    .op-btn:hover {
+      background: #e6e6e6;
+    }
+
+    .op-btn.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .reset-btn {
+      width: 100%;
+      padding: 11px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      background: #fff;
+      border: 1px solid #999;
+      border-radius: 6px;
+      color: var(--text-main);
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: background-color 0.1s;
+    }
+
+    .reset-btn:hover {
+      background: #f3f3f3;
+    }
+
+    .answer-box {
+      display: none;
+      background: #f9f9f9;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      max-height: 160px;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    .answer-box.visible {
+      display: block;
+    }
+
+    .answer-header {
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      border-bottom: 1px solid #e4e4e4;
+      padding-bottom: 4px;
+    }
+
+    .answer-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+
+    .answer-list li {
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+
+    .answer-list li:nth-child(odd) {
+      background: #f1f1f1;
+    }
+
+    .sub-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .sub-btn {
+      flex: 1;
+      padding: 8px;
+      font-size: 0.85rem;
+      background: transparent;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .sub-btn:hover {
+      background: #f5f5f5;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ==================== 1. タイトル画面 ==================== -->
+  <section class="screen active" id="screen-title">
+    <div class="title-screen">
+      <div class="title-logo">Make 10</div>
+      <p class="title-sub">数字と四則演算で 10 を作るパズル</p>
+
+      <div class="mode-list">
+        <button type="button" class="mode-card-btn" data-mode="4">
+          <div>
+            <div class="mode-title">4桁モード（標準）</div>
+            <div class="mode-desc">解が存在する全552ステージ完全収録</div>
+          </div>
+          <div class="mode-progress" id="progress-mode-4">0 / 552</div>
+        </button>
+
+        <button type="button" class="mode-card-btn" data-mode="5">
+          <div>
+            <div class="mode-title">5桁モード</div>
+            <div class="mode-desc">5つの数字から10を作る（全500ステージ）</div>
+          </div>
+          <div class="mode-progress" id="progress-mode-5">0 / 500</div>
+        </button>
+
+        <button type="button" class="mode-card-btn" data-mode="6">
+          <div>
+            <div class="mode-title">6桁モード</div>
+            <div class="mode-desc">6つの数字から10を作る（全500ステージ）</div>
+          </div>
+          <div class="mode-progress" id="progress-mode-6">0 / 500</div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ステージ選択画面 ==================== -->
+  <section class="screen" id="screen-select">
+    <header>
+      <div class="header-left">
+        <button type="button" class="back-btn" id="to-title-btn">← タイトル</button>
+        <h2 id="select-mode-title">4桁モード</h2>
+      </div>
+      <div class="header-right">クリア: <span id="select-clear-count">0</span>/<span id="select-total-count">552</span></div>
+    </header>
+
+    <div class="stage-page-nav">
+      <button type="button" class="page-btn" id="prev-page-btn">◀ 前へ</button>
+      <select class="page-select" id="page-select" aria-label="ページ選択"></select>
+      <button type="button" class="page-btn" id="next-page-btn">次へ ▶</button>
+    </div>
+
+    <div class="stage-grid" id="stage-grid"></div>
+
+    <div class="stage-footer-bar">
+      <button type="button" class="jump-unsolved-btn" id="jump-unsolved-btn">未クリアへ移動</button>
+      <div>
+        <span><i class="legend-dot done"></i>クリア済</span>
+        <span style="margin-left:8px;"><i class="legend-dot todo"></i>未クリア</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. ゲームプレイ画面 ==================== -->
+  <section class="screen" id="screen-game">
+    <header>
+      <div class="header-left">
+        <button type="button" class="back-btn" id="to-select-btn">← 一覧</button>
+        <h2 id="game-mode-label">4桁</h2>
+      </div>
+      <div class="header-right">STAGE <span id="stage">1</span> / <span id="game-total-stage">552</span></div>
+    </header>
+
+    <!-- 数字カード -->
+    <div class="cards-area" id="cards-area"></div>
+
+    <!-- 四則演算ボタン -->
+    <div class="ops-area" id="ops-area">
+      <button type="button" class="op-btn" data-op="+">＋</button>
+      <button type="button" class="op-btn" data-op="-">−</button>
+      <button type="button" class="op-btn" data-op="*">×</button>
+      <button type="button" class="op-btn" data-op="/">÷</button>
+    </div>
+
+    <!-- リセットボタン -->
+    <button type="button" class="reset-btn" id="reset-btn">リセット</button>
+
+    <!-- 答えを見た時だけ表示される枠（全通り） -->
+    <div class="answer-box" id="answer-box"></div>
+
+    <!-- 答えを見る / 次のステージへ -->
+    <div class="sub-actions">
+      <button type="button" class="sub-btn" id="giveup-btn">答えを見る</button>
+      <button type="button" class="sub-btn" id="next-btn">次のステージへ</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // ==========================================
+  // 1. 高速分数演算ヘルパー
+  // ==========================================
+  function gcd(a, b) {
+    a = Math.abs(a);
+    b = Math.abs(b);
+    while (b !== 0) {
+      const t = b;
+      b = a % b;
+      a = t;
+    }
+    return a;
+  }
+
+  function makeFrac(n, d = 1) {
+    if (d === 0) return null;
+    if (d < 0) { n = -n; d = -d; }
+    if (n === 0) return { n: 0, d: 1 };
+    const g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  }
+
+  function calcFrac(a, b, op) {
+    switch (op) {
+      case "+": return makeFrac(a.n * b.d + b.n * a.d, a.d * b.d);
+      case "-": return makeFrac(a.n * b.d - b.n * a.d, a.d * b.d);
+      case "*": return makeFrac(a.n * b.n, a.d * b.d);
+      case "/": return b.n === 0 ? null : makeFrac(a.n * b.d, a.d * b.n);
+    }
+    return null;
+  }
+
+  function formatFrac(f) {
+    if (!f) return "";
+    return f.d === 1 ? `${f.n}` : `${f.n}/${f.d}`;
+  }
+
+  // ==========================================
+  // 2. 軽量・高速ソルバー（new Function を使わない純粋数値計算）
+  //    起動時は「1解あるか」だけを即座に判定し、
+  //    「答えを見る」を押した時だけ全通りを探索する（オンデマンド方式）
+  // ==========================================
+
+  // 任意の個数(N個)の数値配列から10が作れるか高速判定（見つかれば1つ式を返す）
+  function findOneSolutionFast(nums) {
+    const items = nums.map(v => ({ val: v, expr: String(v) }));
+
+    function dfs(list) {
+      const len = list.length;
+      if (len === 1) {
+        return Math.abs(list[0].val - 10) < 1e-9 ? list[0].expr : null;
+      }
+
+      for (let i = 0; i < len; i++) {
+        for (let j = i + 1; j < len; j++) {
+          const a = list[i];
+          const b = list[j];
+          const rest = [];
+          for (let k = 0; k < len; k++) {
+            if (k !== i && k !== j) rest.push(list[k]);
+          }
+
+          // 可換演算 (+, *)
+          const candidates = [
+            { val: a.val + b.val, expr: `(${a.expr} + ${b.expr})` },
+            { val: a.val * b.val, expr: `(${a.expr} × ${b.expr})` },
+            { val: a.val - b.val, expr: `(${a.expr} - ${b.expr})` },
+            { val: b.val - a.val, expr: `(${b.expr} - ${a.expr})` }
+          ];
+          if (Math.abs(b.val) > 1e-9) {
+            candidates.push({ val: a.val / b.val, expr: `(${a.expr} ÷ ${b.expr})` });
+          }
+          if (Math.abs(a.val) > 1e-9) {
+            candidates.push({ val: b.val / a.val, expr: `(${b.expr} ÷ ${a.expr})` });
+          }
+
+          for (const next of candidates) {
+            rest.push(next);
+            const found = dfs(rest);
+            if (found) return found;
+            rest.pop();
+          }
+        }
+      }
+      return null;
+    }
+
+    const res = dfs(items);
+    if (!res) return null;
+    return res.startsWith("(") && res.endsWith(")") ? res.slice(1, -1) : res;
+  }
+
+  // 「答えを見る」押下時専用：全通りの式を重複なしで収集（上限付きでフリーズ防止）
+  function findAllSolutionsOnDemand(nums, maxCount = 300) {
+    const solutionSet = new Set();
+    const items = nums.map(v => ({ n: v, d: 1, expr: String(v) }));
+
+    function dfs(list) {
+      if (solutionSet.size >= maxCount) return;
+      const len = list.length;
+      if (len === 1) {
+        if (list[0].n === 10 && list[0].d === 1) {
+          let e = list[0].expr;
+          if (e.startsWith("(") && e.endsWith(")")) e = e.slice(1, -1);
+          solutionSet.add(e);
+        }
+        return;
+      }
+
+      const triedPairs = new Set();
+      for (let i = 0; i < len; i++) {
+        for (let j = i + 1; j < len; j++) {
+          const a = list[i];
+          const b = list[j];
+          const pairKey = `${a.n}/${a.d}_${b.n}/${b.d}`;
+          if (triedPairs.has(pairKey)) continue;
+          triedPairs.add(pairKey);
+
+          const rest = [];
+          for (let k = 0; k < len; k++) {
+            if (k !== i && k !== j) rest.push(list[k]);
+          }
+
+          const opsList = [
+            { f: calcFrac(a, b, "+"), expr: `(${a.expr} + ${b.expr})` },
+            { f: calcFrac(a, b, "*"), expr: `(${a.expr} × ${b.expr})` },
+            { f: calcFrac(a, b, "-"), expr: `(${a.expr} - ${b.expr})` },
+            { f: calcFrac(b, a, "-"), expr: `(${b.expr} - ${a.expr})` },
+            { f: calcFrac(a, b, "/"), expr: `(${a.expr} ÷ ${b.expr})` },
+            { f: calcFrac(b, a, "/"), expr: `(${b.expr} ÷ ${a.expr})` }
+          ];
+
+          for (const item of opsList) {
+            if (!item.f) continue;
+            rest.push({ n: item.f.n, d: item.f.d, expr: item.expr });
+            dfs(rest);
+            rest.pop();
+            if (solutionSet.size >= maxCount) return;
+          }
+        }
+      }
+    }
+
+    dfs(items);
+    return Array.from(solutionSet);
+  }
+
+  // ==========================================
+  // 3. ステージデータの生成（4桁は全552通り網羅、5桁・6桁は被りなし500問）
+  // ==========================================
+  const STAGES_PER_PAGE = 25;
+  const stageCache = {
+    4: null,
+    5: null,
+    6: null
+  };
+
+  function seededRandom(seed) {
+    return function() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+  }
+
+  function shuffleArray(arr, rand) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // モードごとのステージ一覧を必要になった瞬間に生成・キャッシュ（初回起動を軽くする）
+  function getStagesForMode(digits) {
+    if (stageCache[digits]) return stageCache[digits];
+
+    const rand = seededRandom(20260000 + digits * 137);
+    const list = [];
+
+    if (digits === 4) {
+      // 0〜9の4桁重複組み合わせ全715通りから、10が作れる全552通りをすべて抽出
+      for (let a = 0; a <= 9; a++) {
+        for (let b = a; b <= 9; b++) {
+          for (let c = b; c <= 9; c++) {
+            for (let d = c; d <= 9; d++) {
+              const nums = [a, b, c, d];
+              if (findOneSolutionFast(nums) !== null) {
+                list.push(shuffleArray([...nums], rand));
+              }
+            }
+          }
+        }
+      }
+      // 全552問を被りなしでシャッフル（最初の数問だけは遊びやすい問題に配置）
+      shuffleArray(list, rand);
+      const easyStarters = ["1,2,3,4", "1,1,4,4", "2,3,4,5", "1,3,5,7", "2,2,3,3"];
+      easyStarters.reverse().forEach(key => {
+        const idx = list.findIndex(arr => [...arr].sort((x, y) => x - y).join(",") === key);
+        if (idx > 0) {
+          const [picked] = list.splice(idx, 1);
+          list.unshift(picked);
+        }
+      });
+    } else {
+      // 5桁・6桁は重複組み合わせの母集団から被りなしで500問を高速抽出
+      const allCombos = [];
+      function genCombos(start, current) {
+        if (current.length === digits) {
+          allCombos.push([...current]);
+          return;
+        }
+        for (let i = start; i <= 9; i++) {
+          current.push(i);
+          genCombos(i, current);
+          current.pop();
+        }
+      }
+      genCombos(0, []);
+      shuffleArray(allCombos, rand);
+
+      for (const combo of allCombos) {
+        if (findOneSolutionFast(combo) !== null) {
+          list.push(shuffleArray([...combo], rand));
+          if (list.length >= 500) break;
+        }
+      }
+    }
+
+    stageCache[digits] = list;
+    return list;
+  }
+
+  // ==========================================
+  // 4. ゲーム状態と進行状況保存
+  // ==========================================
+  const MODE_TOTALS = { 4: 552, 5: 500, 6: 500 };
+  let currentMode = 4; // 4, 5, 6
+  let currentStage = 1;
+  let currentPage = 0;
+
+  const clearedMap = {
+    4: new Set(),
+    5: new Set(),
+    6: new Set()
+  };
+
+  // localStorageから進行状況を読み込み
+  [4, 5, 6].forEach(m => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`make10_cleared_v2_m${m}`) || "[]");
+      if (Array.isArray(saved)) saved.forEach(s => clearedMap[m].add(s));
+    } catch (e) {}
+  });
+
+  function saveProgress(mode) {
+    try {
+      localStorage.setItem(`make10_cleared_v2_m${mode}`, JSON.stringify(Array.from(clearedMap[mode])));
+    } catch (e) {}
+    updateTitleProgress();
+  }
+
+  function updateTitleProgress() {
+    [4, 5, 6].forEach(m => {
+      document.getElementById(`progress-mode-${m}`).textContent =
+        `${clearedMap[m].size} / ${MODE_TOTALS[m]}`;
+    });
+  }
+
+  // プレイ中盤面データ
+  let initialNumbers = [];
+  let cachedSolutionsForCurrent = null;
+  let slots = [];
+  let selectedIdx = null;
+  let selectedOp = null;
+  let isAnimating = false;
+  let mergedIdx = null;
+
+  const screenTitle = document.getElementById("screen-title");
+  const screenSelect = document.getElementById("screen-select");
+  const screenGame = document.getElementById("screen-game");
+
+  const cardsArea = document.getElementById("cards-area");
+  const stageEl = document.getElementById("stage");
+  const answerBox = document.getElementById("answer-box");
+
+  function showScreen(target) {
+    if (isAnimating) return;
+    [screenTitle, screenSelect, screenGame].forEach(el => el.classList.remove("active"));
+    target.classList.add("active");
+
+    if (target === screenTitle) {
+      updateTitleProgress();
+    } else if (target === screenSelect) {
+      renderStageSelect();
+    }
+  }
+
+  // ==========================================
+  // 5. ステージ選択画面の描画
+  // ==========================================
+  function renderStageSelect() {
+    const stages = getStagesForMode(currentMode);
+    const total = stages.length;
+    const clearedSet = clearedMap[currentMode];
+    const totalPages = Math.ceil(total / STAGES_PER_PAGE);
+
+    if (currentPage >= totalPages) currentPage = totalPages - 1;
+    if (currentPage < 0) currentPage = 0;
+
+    document.getElementById("select-mode-title").textContent = `${currentMode}桁モード`;
+    document.getElementById("select-clear-count").textContent = clearedSet.size;
+    document.getElementById("select-total-count").textContent = total;
+
+    // ページドロップダウン構築
+    const pageSelect = document.getElementById("page-select");
+    pageSelect.innerHTML = "";
+    for (let p = 0; p < totalPages; p++) {
+      const sStart = p * STAGES_PER_PAGE + 1;
+      const sEnd = Math.min(sStart + STAGES_PER_PAGE - 1, total);
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = `STAGE ${sStart} 〜 ${sEnd}`;
+      if (p === currentPage) opt.selected = true;
+      pageSelect.appendChild(opt);
+    }
+
+    const startStage = currentPage * STAGES_PER_PAGE + 1;
+    const endStage = Math.min(startStage + STAGES_PER_PAGE - 1, total);
+
+    document.getElementById("prev-page-btn").disabled = currentPage === 0;
+    document.getElementById("next-page-btn").disabled = endStage >= total;
+
+    const grid = document.getElementById("stage-grid");
+    grid.innerHTML = "";
+
+    for (let s = startStage; s <= endStage; s++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "stage-btn";
+      if (clearedSet.has(s)) {
+        btn.classList.add("cleared");
+      }
+      btn.textContent = s;
+      btn.addEventListener("click", () => startStageGame(s, false));
+      grid.appendChild(btn);
+    }
+  }
+
+  // ==========================================
+  // 6. ゲームプレイ画面の制御
+  // ==========================================
+  function startStageGame(stageNum, withSlideAnimation = false) {
+    if (isAnimating) return;
+    const stages = getStagesForMode(currentMode);
+    currentStage = stageNum;
+    currentPage = Math.floor((stageNum - 1) / STAGES_PER_PAGE);
+
+    const nums = stages[stageNum - 1];
+
+    if (withSlideAnimation) {
+      isAnimating = true;
+      cardsArea.classList.remove("shake", "slide-in");
+      cardsArea.classList.add("slide-out");
+
+      setTimeout(() => {
+        applyNewStageData(nums, stages.length);
+        cardsArea.classList.remove("slide-out");
+        cardsArea.classList.add("slide-in");
+
+        setTimeout(() => {
+          cardsArea.classList.remove("slide-in");
+          isAnimating = false;
+        }, 250);
+      }, 220);
+    } else {
+      showScreen(screenGame);
+      applyNewStageData(nums, stages.length);
+    }
+  }
+
+  function applyNewStageData(nums, totalStages) {
+    document.getElementById("game-mode-label").textContent = `${currentMode}桁`;
+    stageEl.textContent = currentStage;
+    document.getElementById("game-total-stage").textContent = totalStages;
+
+    initialNumbers = [...nums];
+    cachedSolutionsForCurrent = null;
+    answerBox.classList.remove("visible");
+    answerBox.innerHTML = "";
+
+    slots = initialNumbers.map(num => ({ n: num, d: 1 }));
+    selectedIdx = null;
+    selectedOp = null;
+    mergedIdx = null;
+    cardsArea.className = `cards-area cols-${currentMode}`;
+    renderBoard();
+  }
+
+  function resetBoard() {
+    if (isAnimating) return;
+    slots = initialNumbers.map(num => ({ n: num, d: 1 }));
+    selectedIdx = null;
+    selectedOp = null;
+    mergedIdx = null;
+    cardsArea.className = `cards-area cols-${currentMode}`;
+    renderBoard();
+  }
+
+  function handleCardClick(idx) {
+    if (isAnimating || slots[idx] === null) return;
+
+    if (selectedIdx === null) {
+      selectedIdx = idx;
+      renderBoard();
+      return;
+    }
+
+    if (selectedIdx === idx) {
+      selectedIdx = null;
+      selectedOp = null;
+      renderBoard();
+      return;
+    }
+
+    if (selectedOp === null) {
+      selectedIdx = idx;
+      renderBoard();
+      return;
+    }
+
+    const first = slots[selectedIdx];
+    const second = slots[idx];
+    const res = calcFrac(first, second, selectedOp);
+
+    if (!res) {
+      selectedOp = null;
+      renderBoard();
+      cardsArea.classList.remove("shake");
+      void cardsArea.offsetWidth;
+      cardsArea.classList.add("shake");
+      return;
+    }
+
+    slots[selectedIdx] = null;
+    slots[idx] = { n: res.n, d: res.d };
+    mergedIdx = idx;
+
+    const activeSlots = slots.filter(s => s !== null);
+    if (activeSlots.length === 1) {
+      selectedIdx = null;
+      selectedOp = null;
+      checkFinalResult(activeSlots[0], idx);
+    } else {
+      selectedIdx = idx;
+      selectedOp = null;
+      renderBoard();
+    }
+  }
+
+  function handleOpClick(op) {
+    if (isAnimating || selectedIdx === null) return;
+    selectedOp = (selectedOp === op) ? null : op;
+    renderBoard();
+  }
+
+  function checkFinalResult(lastCard, lastIdx) {
+    const totalStages = getStagesForMode(currentMode).length;
+
+    if (lastCard.n === 10 && lastCard.d === 1) {
+      isAnimating = true;
+      clearedMap[currentMode].add(currentStage);
+      saveProgress(currentMode);
+      renderBoard("clear", lastIdx);
+
+      setTimeout(() => {
+        isAnimating = false;
+        if (currentStage < totalStages) {
+          startStageGame(currentStage + 1, true);
+        } else {
+          showScreen(screenSelect);
+        }
+      }, 600);
+    } else {
+      isAnimating = true;
+      renderBoard("fail", lastIdx);
+
+      cardsArea.classList.remove("shake");
+      void cardsArea.offsetWidth;
+      cardsArea.classList.add("shake");
+
+      setTimeout(() => {
+        isAnimating = false;
+        resetBoard();
+      }, 600);
+    }
+  }
+
+  function updateOpButtons() {
+    document.querySelectorAll(".op-btn").forEach(btn => {
+      if (btn.dataset.op === selectedOp) {
+        btn.classList.add("selected");
+      } else {
+        btn.classList.remove("selected");
+      }
+    });
+  }
+
+  function renderBoard(state = "normal", targetIdx = null) {
+    cardsArea.innerHTML = "";
+    slots.forEach((slot, idx) => {
+      const wrapper = document.createElement("div");
+      wrapper.className = "card-slot";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "num-card";
+
+      if (slot === null) {
+        btn.classList.add("used");
+        btn.disabled = true;
+      } else {
+        const text = formatFrac(slot);
+        btn.textContent = text;
+        if (text.includes("/")) {
+          btn.classList.add("fraction");
+        }
+        if (state === "clear" && idx === targetIdx) {
+          btn.classList.add("clear-highlight");
+        } else if (state === "fail" && idx === targetIdx) {
+          btn.classList.add("fail-highlight");
+        } else if (idx === selectedIdx) {
+          btn.classList.add("selected");
+        }
+        if (idx === mergedIdx && state === "normal") {
+          btn.classList.add("pop");
+        }
+        btn.addEventListener("click", () => handleCardClick(idx));
+      }
+
+      wrapper.appendChild(btn);
+      cardsArea.appendChild(wrapper);
+    });
+
+    mergedIdx = null;
+    updateOpButtons();
+  }
+
+  // ==========================================
+  // 7. イベントリスナー登録
+  // ==========================================
+  document.querySelectorAll(".mode-card-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentMode = Number(btn.dataset.mode);
+      currentPage = 0;
+      showScreen(screenSelect);
+    });
+  });
+
+  document.getElementById("to-title-btn").addEventListener("click", () => {
+    showScreen(screenTitle);
+  });
+
+  document.getElementById("to-select-btn").addEventListener("click", () => {
+    showScreen(screenSelect);
+  });
+
+  document.getElementById("prev-page-btn").addEventListener("click", () => {
+    if (currentPage > 0) {
+      currentPage--;
+      renderStageSelect();
+    }
+  });
+
+  document.getElementById("next-page-btn").addEventListener("click", () => {
+    const total = getStagesForMode(currentMode).length;
+    if ((currentPage + 1) * STAGES_PER_PAGE < total) {
+      currentPage++;
+      renderStageSelect();
+    }
+  });
+
+  document.getElementById("page-select").addEventListener("change", (e) => {
+    currentPage = Number(e.target.value);
+    renderStageSelect();
+  });
+
+  document.getElementById("jump-unsolved-btn").addEventListener("click", () => {
+    const total = getStagesForMode(currentMode).length;
+    const clearedSet = clearedMap[currentMode];
+    for (let s = 1; s <= total; s++) {
+      if (!clearedSet.has(s)) {
+        currentPage = Math.floor((s - 1) / STAGES_PER_PAGE);
+        renderStageSelect();
+        return;
+      }
+    }
+  });
+
+  document.querySelectorAll(".op-btn").forEach(btn => {
+    btn.addEventListener("click", () => handleOpClick(btn.dataset.op));
+  });
+
+  document.getElementById("reset-btn").addEventListener("click", resetBoard);
+
+  document.getElementById("giveup-btn").addEventListener("click", () => {
+    if (isAnimating) return;
+    if (!cachedSolutionsForCurrent) {
+      // ボタンを押した時だけ全通り探索を実行（4桁は全通り、5〜6桁は最大200通りまで高速表示）
+      const limit = currentMode === 4 ? 1000 : 200;
+      cachedSolutionsForCurrent = findAllSolutionsOnDemand(initialNumbers, limit);
+    }
+    const isCapped = currentMode > 4 && cachedSolutionsForCurrent.length >= 200;
+    const headerText = isCapped
+      ? `解答一覧（200通り以上存在・上位200件を表示）`
+      : `解答一覧（全 ${cachedSolutionsForCurrent.length} 通り）`;
+
+    answerBox.innerHTML = `
+      <div class="answer-header">${headerText}</div>
+      <ul class="answer-list">
+        ${cachedSolutionsForCurrent.map(s => `<li>${s} = 10</li>`).join("")}
+      </ul>
+    `;
+    answerBox.classList.add("visible");
+  });
+
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (isAnimating) return;
+    const total = getStagesForMode(currentMode).length;
+    const nextStage = currentStage < total ? currentStage + 1 : 1;
+    startStageGame(nextStage, true);
+  });
+
+  // 初期表示
+  updateTitleProgress();
+</script>
+
+</body>
+</html>
